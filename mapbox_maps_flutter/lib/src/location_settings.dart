@@ -75,6 +75,12 @@ class LocationSettingsManager {
     timestamp: timestamp,
   );
 
+  /// Selects GLTF material names for per-material model layer paint overrides.
+  /// Configure once before enabling the 3D puck. This does not change its URI.
+  /// Local fork addition; Android/iOS only.
+  Future<void> setPuck3DMaterialOverrides(List<String> names) =>
+      _impl.setPuck3DMaterialOverrides(names);
+
   /// Clears the override and restores Mapbox's default location provider
   /// (back to normal GPS). Amuse fork addition.
   Future<void> clearExternalLocation() => _impl.clearExternalLocation();

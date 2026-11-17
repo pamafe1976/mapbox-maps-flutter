@@ -47,6 +47,11 @@ class LocationController
     UnsupportedError('setExternalLocation is not supported on web.'),
   );
 
+  @override
+  Future<void> setPuck3DMaterialOverrides(List<String> names) => Future.error(
+    UnsupportedError('setPuck3DMaterialOverrides is not supported on web.'),
+  );
+
   /// Nothing to clear on web: no override can be active.
   @override
   Future<void> clearExternalLocation() async {}

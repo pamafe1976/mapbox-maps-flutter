@@ -20,6 +20,11 @@ abstract interface class LocationSettingsPlatformInterface
     DateTime? timestamp,
   });
 
+  /// Selects named GLTF materials controlled by the 3D puck model layer.
+  /// Call before enabling the puck; names persist across location updates.
+  /// Local fork addition. Android/iOS only; web throws UnsupportedError.
+  Future<void> setPuck3DMaterialOverrides(List<String> names);
+
   /// Clears the override and restores the default location provider.
   ///
   /// Amuse fork addition. A no-op on web, where no override can be active.

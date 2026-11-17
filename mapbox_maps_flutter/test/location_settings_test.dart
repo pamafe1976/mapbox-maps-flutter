@@ -44,6 +44,9 @@ class MockLocationSettingsPlatformInterface implements LocationSettingsPlatformI
   }
 
   @override
+  Future<void> setPuck3DMaterialOverrides(List<String> names) async {}
+
+  @override
   Future<void> clearExternalLocation() async {
     clearExternalLocationCallCount++;
   }

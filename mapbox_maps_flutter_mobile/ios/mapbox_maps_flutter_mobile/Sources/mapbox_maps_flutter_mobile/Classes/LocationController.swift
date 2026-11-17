@@ -16,6 +16,7 @@ final class LocationController: _LocationComponentSettingsInterface {
 
     // Same idea for the 3D puck.
     private var puck3DConfiguration: Puck3DConfiguration?
+    private var puckMaterialOverrideNames: [String]?
 
     func updateSettings(settings: LocationComponentSettings, useDefaultPuck2DIfNeeded: Bool) throws {
         do {
@@ -30,6 +31,11 @@ final class LocationController: _LocationComponentSettingsInterface {
                 useDefaultPuck2DIfNeeded: useDefaultPuck2DIfNeeded,
                 puck2DConfiguration: puck2DConfiguration,
                 puck3DConfiguration: puck3DConfiguration)
+            if let names = puckMaterialOverrideNames,
+               case .puck3D(var configuration) = options.puckType {
+                configuration.model.materialOverrideNames = names
+                options.puckType = .puck3D(configuration)
+            }
             puckType = options.puckType
             if case .puck2D(let configuration) = options.puckType {
                 puck2DConfiguration = configuration
@@ -86,6 +92,22 @@ final class LocationController: _LocationComponentSettingsInterface {
         switch call.method {
         case "setExternalLocation":
             setExternalLocation(arguments: call.arguments, result: result)
+        case "setPuck3DMaterialOverrides":
+            guard let names = call.arguments as? [String],
+                  names.allSatisfy({ !$0.isEmpty }) else {
+                result(FlutterError(code: "invalid_args", message: "Expected non-empty material names", details: nil))
+                return
+            }
+            puckMaterialOverrideNames = names
+            if case .puck3D(var configuration) = puckType {
+                configuration.model.materialOverrideNames = names
+                puck3DConfiguration = configuration
+                puckType = .puck3D(configuration)
+                var options = mapView.location.options
+                options.puckType = isEnabled ? puckType : nil
+                mapView.location.options = options
+            }
+            result(nil)
         case "clearExternalLocation":
             clearExternalLocation(result: result)
         default:

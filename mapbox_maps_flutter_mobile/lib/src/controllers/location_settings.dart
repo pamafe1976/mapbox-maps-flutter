@@ -46,6 +46,13 @@ class LocationSettings implements LocationSettingsPlatformInterface {
   }
 
   @override
+  Future<void> setPuck3DMaterialOverrides(List<String> names) =>
+      _externalLocationChannel.invokeMethod<void>(
+        'setPuck3DMaterialOverrides',
+        names,
+      );
+
+  @override
   Future<void> clearExternalLocation() {
     return _externalLocationChannel.invokeMethod<void>('clearExternalLocation');
   }

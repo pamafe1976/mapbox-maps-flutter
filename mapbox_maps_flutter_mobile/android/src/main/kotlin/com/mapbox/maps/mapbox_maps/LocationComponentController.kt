@@ -22,6 +22,7 @@ class LocationComponentController(
   // config. Cache both so they survive a detour through the other type.
   private var cachedPuck2D: LocationPuck2D? = null
   private var cachedPuck3D: LocationPuck3D? = null
+  private var puckMaterialOverrideNames: List<String>? = null
 
   override fun getSettings(): LocationComponentSettings = mapView.location.toFLT(context)
 
@@ -30,6 +31,7 @@ class LocationComponentController(
       mapView.location.locationPuck = createDefault2DPuck(withBearing = settings.puckBearingEnabled == true)
     }
     mapView.location.applyFromFLT(settings, useDefaultPuck2DIfNeeded, cachedPuck2D, cachedPuck3D, context)
+    applyPuckMaterialOverrides()
     (mapView.location.locationPuck as? LocationPuck2D)?.let { cachedPuck2D = it }
     (mapView.location.locationPuck as? LocationPuck3D)?.let { cachedPuck3D = it }
   }
@@ -67,9 +69,31 @@ class LocationComponentController(
   private fun handleExternalLocationCall(call: MethodCall, result: MethodChannel.Result) {
     when (call.method) {
       "setExternalLocation" -> setExternalLocation(call, result)
+      "setPuck3DMaterialOverrides" -> {
+        val values = call.arguments as? List<*>
+        if (values == null || values.any { it !is String || it.isEmpty() }) {
+          result.error("invalid_args", "Expected non-empty material names", null)
+        } else {
+          puckMaterialOverrideNames = values.filterIsInstance<String>()
+          try {
+            applyPuckMaterialOverrides()
+            result.success(null)
+          } catch (error: Exception) {
+            result.error("puck_materials", error.message, null)
+          }
+        }
+      }
       "clearExternalLocation" -> clearExternalLocation(result)
       else -> result.notImplemented()
     }
+  }
+
+  private fun applyPuckMaterialOverrides() {
+    val names = puckMaterialOverrideNames ?: return
+    val puck = mapView.location.locationPuck as? LocationPuck3D ?: return
+    puck.materialOverrides = names
+    mapView.location.locationPuck = puck
+    cachedPuck3D = puck
   }
 
   private fun setExternalLocation(call: MethodCall, result: MethodChannel.Result) {
