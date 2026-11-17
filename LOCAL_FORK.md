@@ -35,7 +35,7 @@ Flutter 3.47.9 / Dart 3.13.7:
 - Análisis de `lib` y `test` de los cuatro paquetes: sin errores ni warnings, dos observaciones `unnecessary_import` en tests que ya contienen esos imports en la base. El análisis de todo el workspace incluye 247 observaciones en los ejemplos; no se corrigieron como parte de este backport.
 - Demo con dependencias locales: análisis limpio, 40 tests aprobados, APK debug Android y build debug de simulador iOS correctos. Advertencia KGP de compatibilidad futura del plugin Android, sin impedir el build.
 
-La prueba nativa y sus resultados se registran en `../test_mapbox/VALIDATION.md`. No se ha sustituido el modelo del puntero ni medido rendimiento GPU.
+Prueba nativa aprobada en iPhone 16e / iOS 26.3: el layer `location-indicator` recibió las coordenadas externas y cambió de 90° a 210° sin desplazamiento, usando un puck 2D. También se comprobó deshabilitar y limpiar el override antes de desmontar el mapa. Resultados en `../test_mapbox/VALIDATION.md`. Android se validó por compilación, sin ejecución del puck. No se ha sustituido el modelo del puntero ni medido rendimiento GPU.
 
 ## Reproducir la base y el parche
 
