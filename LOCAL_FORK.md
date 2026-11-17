@@ -25,7 +25,7 @@ Instalar el proveedor con una muestra mientras el componente está deshabilitado
 
 `clearExternalLocation()` **restaura el proveedor GPS de Mapbox**; no lo apaga. Para dejar de mostrar el puck sin activar ese proveedor, primero usar `updateSettings(LocationComponentSettings(enabled: false))` y después limpiar el override. Web no admite `setExternalLocation`.
 
-La demo conserva su puntero actual. Esta tarea prepara el SDK; la elección del modelo y la sustitución por un puck 3D quedan para la integración visual posterior.
+El backport inicial preparó el SDK sin sustituir el puntero. Desde el 2026-11-17, `test_mapbox` usa un puck 3D con la misma flecha extruida, verde/amarillo y parpadeo, alimentado por la simulación. Modelo y validación actual en `../test_mapbox/VALIDATION.md`.
 
 ## Validación local (2026-11-16)
 
@@ -35,7 +35,7 @@ Flutter 3.47.9 / Dart 3.13.7:
 - Análisis de `lib` y `test` de los cuatro paquetes: sin errores ni warnings, dos observaciones `unnecessary_import` en tests que ya contienen esos imports en la base. El análisis de todo el workspace incluye 247 observaciones en los ejemplos; no se corrigieron como parte de este backport.
 - Demo con dependencias locales: análisis limpio, 40 tests aprobados, APK debug Android y build debug de simulador iOS correctos. Advertencia KGP de compatibilidad futura del plugin Android, sin impedir el build.
 
-Prueba nativa aprobada en iPhone 16e / iOS 26.3: el layer `location-indicator` recibió las coordenadas externas y cambió de 90° a 210° sin desplazamiento, usando un puck 2D. También se comprobó deshabilitar y limpiar el override antes de desmontar el mapa. Resultados en `../test_mapbox/VALIDATION.md`. Android se validó por compilación, sin ejecución del puck. No se ha sustituido el modelo del puntero ni medido rendimiento GPU.
+Prueba nativa inicial aprobada en iPhone 16e / iOS 26.3: el layer `location-indicator` recibió las coordenadas externas y cambió de 90° a 210° sin desplazamiento, usando un puck 2D. También se comprobó deshabilitar y limpiar el override antes de desmontar el mapa. Resultados y prueba posterior del puck 3D en `../test_mapbox/VALIDATION.md`. Android se validó por compilación, sin ejecución del puck. No se midió rendimiento GPU.
 
 ## Reproducir la base y el parche
 
