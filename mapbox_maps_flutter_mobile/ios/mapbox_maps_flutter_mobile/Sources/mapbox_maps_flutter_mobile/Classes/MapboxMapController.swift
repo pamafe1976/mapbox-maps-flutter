@@ -131,6 +131,7 @@ public final class MapboxMapController: NSObject, FlutterPlatformView {
         )
 
         super.init()
+        MapboxNativeMapRegistry.register(messenger: binaryMessenger.messenger, id: channelSuffix, view: mapView)
 
         channel.setMethodCallHandler { [weak self] in self?.onMethodCall(methodCall: $0, result: $1) }
         channel.invokeMethod("mapView#onMapCreated", arguments: nil)
@@ -219,6 +220,7 @@ public final class MapboxMapController: NSObject, FlutterPlatformView {
     }
 
     private func dispose() {
+        MapboxNativeMapRegistry.unregister(messenger: binaryMessenger.messenger, id: Int(binaryMessenger.suffix)!)
         channel.setMethodCallHandler(nil)
         eventHandler.dispose()
 

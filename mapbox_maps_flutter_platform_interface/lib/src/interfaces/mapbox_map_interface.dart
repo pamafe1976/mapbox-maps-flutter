@@ -19,6 +19,12 @@ import 'style_interface.dart';
 /// Marker interface for a MapboxMap instance.
 abstract interface class MapboxMapInterface {}
 
+/// Optional mobile capability for attaching independent native extensions.
+/// Does not change the contract implemented by web or test controllers.
+abstract interface class NativeMapHandleProvider {
+  int get nativeMapIdentifier;
+}
+
 /// Abstract per-instance controller for a Mapbox map.
 ///
 /// Both [mapbox_maps_flutter_mobile] and [mapbox_maps_flutter_web] must

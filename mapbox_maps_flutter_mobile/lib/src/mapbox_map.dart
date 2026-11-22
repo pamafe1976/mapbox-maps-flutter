@@ -1,7 +1,8 @@
 part of 'package:mapbox_maps_flutter_mobile/mapbox_maps_flutter_mobile.dart';
 
 /// Controller for a single MapboxMap instance running on the host platform.
-class MapboxMap extends ChangeNotifier implements MapboxMapPlatformInterface {
+class MapboxMap extends ChangeNotifier
+    implements MapboxMapPlatformInterface, NativeMapHandleProvider {
   MapboxMap._({required _MapboxMapsPlatform mapboxMapsPlatform})
     : _mapboxMapsPlatform = mapboxMapsPlatform {
     annotations = AnnotationManager._(mapboxMapsPlatform: _mapboxMapsPlatform);
@@ -20,6 +21,9 @@ class MapboxMap extends ChangeNotifier implements MapboxMapPlatformInterface {
   }
 
   final _MapboxMapsPlatform _mapboxMapsPlatform;
+
+  @override
+  int get nativeMapIdentifier => _mapboxMapsPlatform.channelSuffix;
 
   /// The currently loaded StyleManager object.
   @override

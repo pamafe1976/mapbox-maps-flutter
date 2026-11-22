@@ -208,6 +208,7 @@ class MapboxMapController(
     val mapboxMap = mapView.mapboxMap
     this.mapView = mapView
     this.mapboxMap = mapboxMap
+    MapboxNativeMapRegistry.register(messenger, channelSuffix, mapView)
     eventHandler = MapboxEventHandler(mapboxMap.styleManager, messenger, eventTypes, this.channelSuffix)
     styleController = StyleController(context, mapboxMap)
     cameraController = CameraController(mapboxMap, context)
@@ -295,6 +296,7 @@ class MapboxMapController(
   }
 
   override fun dispose() {
+    MapboxNativeMapRegistry.unregister(messenger, channelSuffix.toLong())
     if (mapView == null) {
       return
     }
