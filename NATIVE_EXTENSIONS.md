@@ -1,22 +1,24 @@
-# Generic mobile extension bridge
+# Puente móvil de extensiones nativas
 
-This additive patch is independent of any application or animation algorithm.
-It is based on `7ddeeeed1286934aca7cb3dfd311bb08277902a1` (the existing external
-location / puck fork). No generated Pigeon files or native SDK internals change.
+Parche aditivo independiente de la aplicación y del algoritmo de animación.
+Se basa en `7ddeeeed1286934aca7cb3dfd311bb08277902a1` (fork existente de
+ubicación externa y puck). No modifica archivos Pigeon generados ni internals
+binarios de los SDK nativos.
 
-- `MapboxMap.nativeMapIdentifier` returns an opaque, engine-scoped mobile handle,
-  or null when the platform controller does not implement the optional capability.
-- Android `MapboxNativeMapRegistry` and iOS `MapboxNativeMapRegistry` look up a
-  native MapView using the **same engine binary messenger** plus that identifier.
-- `onDispose` returns an unsubscribe callback. Extensions must stop callbacks and
-  release their own resources when the map is disposed.
-- The registry only holds weak references to views; it does not own or create
-  maps. Access the registry and map UI/style APIs on the platform UI/main thread.
+- `MapboxMap.nativeMapIdentifier` devuelve un identificador móvil opaco por engine,
+  o null cuando el controlador no implementa esta capacidad opcional.
+- Los registros `MapboxNativeMapRegistry` de Android e iOS buscan el MapView usando
+  el mismo binary messenger del engine y ese identificador.
+- `onDispose` devuelve una función de desuscripción. Las extensiones deben detener
+  callbacks y liberar sus recursos al destruir el mapa.
+- El registro sólo mantiene referencias débiles; no crea ni posee los mapas.
+  Acceder al registro y a las API de vista/estilo desde el hilo principal de la plataforma.
 
-The controller integrations are one registration and one removal call per
-platform. All routing, clocks, geometry, source updates, Flutter channels and
-application-specific configuration belong outside this repository.
+Los controladores agregan una llamada de registro y una de eliminación por plataforma.
+Los relojes, geometrías, actualización de fuentes, canales Flutter y configuración
+específica de la aplicación pertenecen fuera de este repositorio.
 
-For updates from upstream, port this bridge as one isolated commit and check
-creation/disposal, multiple map instances, and the optional Dart handle. Existing
-web and mock controllers do not have to implement the optional capability.
+Al actualizar upstream, trasladar este puente como un parche aislado y comprobar
+creación/destrucción, múltiples mapas y el identificador opcional Dart.
+Los controladores web y los dobles de prueba no tienen que implementar la capacidad.
+Motivo, revisión, issues consultadas y condiciones de retiro en `LOCAL_FORK.md`.

@@ -52,3 +52,148 @@ git cherry-pick -x 09d07d79781c3b5a744fa5ef0038e0f13ca69a34
 ```
 
 Para actualizaciones futuras, crear un punto de retorno y revisar las diferencias de la PR antes de incorporar otro SHA. El fork contiene código aún no integrado oficialmente; la aplicación está fijada a este checkout local.
+
+## Inventario completo de diferencias con upstream (22 de noviembre de 2026)
+
+El remoto oficial se llama `upstream` en este checkout; no hay remoto `origin`.
+Actualizar el origen significa aquí actualizar `upstream`. La base sigue siendo
+`f92312ba158aa7969cb18b62214253ea3ca0b717` (v3.35.0); no se actualizó de versión
+para resolver el problema offline.
+
+| Parche | Motivo y alcance | Qué conservar al actualizar |
+| --- | --- | --- |
+| `86c77a5`, backport de PR #1145 | `setExternalLocation` / `clearExternalLocation`: posición y rumbo del puck desde los streams de CatedralApp, evitando un segundo proveedor GPS. API Dart, interfaces y controladores Android/iOS; web devuelve UnsupportedError. | No reaplicar si upstream incorpora una API equivalente. Comparar semántica de heading, activación y restauración del proveedor; conservar el emparejamiento de los cuatro paquetes federados. |
+| `7ddeeee` | `setPuck3DMaterialOverrides`: conserva la selección de materiales del modelo al actualizar la configuración del puck, para cambiar colores/parpadeo sin reemplazar repetidamente el modelo. API Dart y controladores móviles. Los colores y el reloj permanecen en la app. | Mantener mientras no exista una API pública equivalente que conserve esa selección entre actualizaciones. Revisar el modelo y el cambio de configuración, además del primer dibujo. |
+| `fd96c94` | `nativeMapIdentifier` y registros débiles por engine/messenger: permiten a extensiones de la app obtener su MapView y detenerse al destruirlo. Son la base del animador nativo de flechas. No agregan algoritmos, relojes ni geometrías al plugin. | Conservar aislamiento entre engines, múltiples mapas y cancelación al destruir la vista. Retirar sólo si upstream ofrece una capacidad equivalente. Ver NATIVE_EXTENSIONS.md. |
+| `5a6a069`: `Extensions.swift`, conversor `TilesetDescriptorOptions` | El wrapper Swift `StyleURI` rechaza `""`; el conversor lo descartaba con `nil`, y `compactMap` eliminaba el descriptor. TileStore podía completar una región con cero recursos, y CatedralApp rechazaba la preparación. Se permite sólo el caso de estilo vacío con tilesets explícitos no vacíos, usando el inicializador String de CoreMaps. Las URI no vacías conservan exactamente el camino previo. No cambia Dart, Android, Pigeon ni el estilo visual. | Revisar el conversor antes de reaplicar: si upstream ya conserva el descriptor con estilo vacío, retirar nuestro bloque. No sustituir por un estilo alojado ficticio, no aceptar una región vacía como descargada y no eliminar la validación offline de la app. |
+| `94dc447`: `ExternalLocationProvider.kt`, `updateBearing` | El rumbo externo se entrega con `onBearingUpdated(bearing) { duration = 0 }`. Las lecturas frecuentes reiniciaban la animación predeterminada de un segundo del puck; la cámara que sincroniza su rumbo con él mostraba un retraso muy grande. Se conserva la entrega inmediata del rumbo, conservando el seguimiento nativo de cámara. | Afecta sólo el proveedor externo Android ya añadido por el fork. No cambia GPS, iOS, proveedor predeterminado, APIs Dart ni Pigeon. Revisar al actualizar si la ruta externa ya permite configurar o evita esa interpolación; retirar sólo tras comprobar fluidez equivalente. Recompilar Kotlin y verificar en teléfono. |
+
+| `ff616a5`: `mapbox_maps_platform.dart`, `dispose()` | Retira el handler Dart antes de esperar la liberación nativa para no borrar el callback de una vista nueva que reutiliza el sufijo. Excepción autorizada sobre upstream, con regresión en `map_widget_disposal_test.dart`. | Retirar al actualizar si upstream ya protege el handler posterior; conservar el test. Ver «Liberación tardía del canal Dart». |
+
+Los commits `8a4da79`, `8ce40b2` y `6375833` agregan documentación, resultados de
+validación y el lock del workspace; no son parches adicionales del renderizador.
+Los tests y README modificados por los parches forman parte de su mantenimiento.
+No se han modificado archivos generados Pigeon ni binarios de los SDK nativos.
+
+### Contrato de la corrección offline
+
+- `styleURI == ""` con tilesets válidos: conservar descriptor, rango de zoom,
+  pixel ratio (o escala de pantalla predeterminada), opciones de style pack y
+  opciones extra válidas como JSON.
+- `styleURI == ""` sin tilesets: seguir devolviendo `nil`.
+- URI válida no vacía: conservar el inicializador anterior.
+- URI inválida no vacía: seguir devolviendo `nil`.
+- El bloque se aplica también a estimación y comprobación de descriptores porque
+  comparten el conversor. No basta corregir únicamente `loadTileRegion`.
+
+La API documenta tilesets con styleURL vacío:
+https://docs.mapbox.com/flutter/maps/api/latest/mapbox_maps_flutter/TilesetDescriptorOptions-class.html
+El inicializador Swift de conveniencia delega al inicializador String de CoreMaps:
+https://github.com/mapbox/mapbox-maps-ios/blob/main/Sources/MapboxMaps/Offline/TilesetDescriptorOptions%2BMapboxMaps.swift
+
+Validación de este cambio: parseo sintáctico Swift correcto. No equivale a
+compilar contra MapboxCoreMaps ni a validar una descarga real; quedan pendientes
+recompilar iOS y comprobar descarga, reapertura offline y presentación en teléfono.
+Después de cambios nativos, detener la ejecución y recompilar: Hot Restart no basta.
+
+### Issues y PR revisadas
+
+Consulta por API pública GitHub el **22/11/2026**; los estados pueden cambiar.
+No se publicaron issues, comentarios ni PR desde esta revisión.
+
+| Tema | Resultado |
+| --- | --- |
+| Ubicación externa | PR **abierta** https://github.com/mapbox/mapbox-maps-flutter/pull/1145 y issue **abierta** https://github.com/mapbox/mapbox-maps-flutter/issues/1085. El backport usa el SHA de la PR indicado arriba, no su HEAD cambiante. |
+| Offline sin estilo | No se encontró issue o PR abierta específica al descarte de un descriptor con styleURI vacío. #935 está abierta pero trata fuentes no Mapbox; #678 está abierta y trata raster offline desde Studio. No son una corrección confirmada de nuestro caso. |
+| Materiales del puck | No se encontró issue o PR abierta específica para selección persistente de materiales del puck. #1023 está abierta y trata una fuente faltante del modelo de ubicación: relacionada, sin demostrar la misma causa. |
+| Registro/extensiones nativas | No se encontró issue o PR abierta equivalente a nativeMapIdentifier y el registro por engine. #731 está abierta y pide interpoladores/listeners de animación de cámara; no reemplaza el acceso nativo requerido por nuestras flechas. |
+| Otros parches offline iOS | PR **abierta** https://github.com/mapbox/mapbox-maps-flutter/pull/1119 sobre acceso a diccionarios en el hilo principal. Es un problema diferente; no se incorporó como parte de esta corrección. |
+
+Búsquedas realizadas: `repo:mapbox/mapbox-maps-flutter` con `is:open` y términos
+offline/tileset/descriptor, puck/material/location, nativeMap/registry/animation/extension;
+y búsquedas sin filtro de estado de `TilesetDescriptorOptions`, `empty styleURI`,
+`material puck` y `nativeMapIdentifier`. Ausencia de resultados específicos no
+prueba que no existan reportes con otra terminología.
+
+### Procedimiento de actualización
+
+1. Antes de cambiar de base, guardar los cambios pendientes y registrar el SHA
+   local actual y el nuevo SHA upstream. No hacer `reset --hard` sobre trabajo sin
+   guardar. La corrección offline todavía no está en un commit.
+2. Obtener upstream y revisar los cambios de API de los cuatro paquetes y los SDK
+   nativos. Usar `git diff f92312b HEAD` más `git diff` para incluir parches pendientes.
+3. En una actualización controlada, reaplicar sólo los parches que sigan faltando,
+   en el orden ubicación externa → materiales → registro nativo → offline iOS.
+   No copiar ciegamente Extensions.swift completo sobre una versión nueva.
+4. Mantener una entrada por parche con motivo, archivos, SHA y condición de retiro.
+   Si upstream lo resuelve, retirar el parche local y adaptar sus consumidores.
+5. Actualizar la revisión fijada en CatedralApp (`MAPBOX.md` y
+   `tool/verify_mapbox_fork.dart`) y la referencia de test_mapbox. Mientras el parche
+   offline siga sin commit, el verificador de CatedralApp exige el HEAD anterior
+   más los SHA-256 exactos de Extensions.swift y ExternalLocationProvider.kt;
+   rechaza otros cambios en paquetes.
+   Al fijar un nuevo commit, retirar esa excepción temporal y volver a exigir
+   checkout limpio.
+6. Validar proporcionalmente: compilación móvil y una comprobación de posición/rumbo
+   externos, cambio de materiales, creación/destrucción del mapa y descarga/reapertura
+   offline. Coordinar pruebas gráficas extensas con el usuario.
+
+## Ajuste pendiente del rumbo externo Android: 23 de noviembre de 2026
+
+Archivo: `mapbox_maps_flutter_mobile/android/src/main/kotlin/com/mapbox/maps/mapbox_maps/ExternalLocationProvider.kt`.
+Se usa la sobrecarga pública de `LocationConsumer.onBearingUpdated` para fijar
+`duration = 0` en las lecturas de rumbo externo. La prueba posterior con interpolación
+lineal de 40 ms empeoró la fluidez en el teléfono y se revirtió. Se conserva duración
+cero como el mejor resultado observado hasta ahora; aún quedan saltos por investigar. No se agregan capacidades al SDK:
+es una corrección de la integración local de ubicación externa. El objetivo es
+quitar la interpolación adicional del puck que alimenta `FollowPuckViewportState`;
+la cámara conserva su implementación nativa. La fluidez real queda pendiente de
+la prueba del usuario. No acredita por sí sola que todas las causas de retraso
+estén resueltas. Las actualizaciones de posición y precisión no se modifican.
+
+SHA-256 actual del archivo: `f3d7bad868b558ae42d8f7a99caa998052601a2d2cd5e031661b4e1275e76768`.
+CatedralApp lo verifica junto al parche offline iOS mientras no tengan commit.
+Revertir este experimento restaurando la entrega `onBearingUpdated(bearing)` y
+actualizando el verificador del consumidor. No descartar otros cambios pendientes.
+
+
+## Liberación tardía del canal Dart: 24 de noviembre de 2026
+
+Excepción puntual autorizada para modificar código de upstream. En
+`mapbox_maps_flutter_mobile/lib/src/mapbox_maps_platform.dart`, `dispose()` retiraba
+el handler de `plugins.flutter.io.<suffix>` después de esperar la liberación nativa.
+Una vista nueva podía reutilizar ese sufijo y registrar su handler durante la espera;
+al regresar, el cierre anterior eliminaba el handler nuevo. Android dibujaba la vista,
+pero Dart perdía `onMapCreated` y la recuperación de CatedralApp vencía a los 45 s.
+
+El parche mueve `setMethodCallHandler(null)` antes del `await`, sin cambiar la
+asignación de sufijos, APIs públicas, Pigeon ni código Swift/Kotlin. El handler viejo
+queda retirado antes de iniciar la espera y el cierre no modifica handlers posteriores.
+
+La prueba `mapbox_maps_flutter_mobile/test/map_widget_disposal_test.dart` demora
+artificialmente la respuesta de liberación, crea otra vista con el mismo sufijo y
+entrega su notificación nativa después de completar el cierre anterior. Antes del
+parche recibía un callback de dos esperados; con el parche recibe ambos. Se ejecuta
+sin dispositivo, usando el contexto de paquetes de CatedralApp:
+
+```sh
+cd ../catedralapp
+flutter test --no-pub ../mapbox-maps-flutter-native-animation/mapbox_maps_flutter_mobile/test/map_widget_disposal_test.dart
+```
+
+Al actualizar upstream, revisar el orden de `dispose()` y retirar este parche si
+ya no elimina handlers de instancias posteriores. Conservar la regresión para
+comprobar la equivalencia. El script `tool/verify_mapbox_fork.dart` de CatedralApp fija la revisión Git del
+fork que contiene el código y el test, y exige los paquetes sin cambios locales. La prueba no
+acredita por sí sola la recuperación visual en Android/iOS; verificar en teléfono.
+
+
+Validación posterior (24/11/2026): el usuario confirmó en Android los pasos manuales
+1–7 de inicialización y recuperación de CatedralApp, incluidos reintentos con fallo
+persistente y recuperación tras retirar la falla con Hot Reload. Queda pendiente la
+validación equivalente en iOS; la prueba con canales simulados no la sustituye.
+
+
+Validación iOS posterior (24/11/2026): el usuario confirmó también los pasos manuales
+1–7, incluidos los reintentos consecutivos y la recuperación después de Hot Reload.
+La validación manual Android/iOS del parche de liberación del canal queda completada.
