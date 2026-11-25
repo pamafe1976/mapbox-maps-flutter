@@ -1217,6 +1217,20 @@ extension MapboxCoreMaps.StylePackLoadProgress {
 extension MapboxCoreMaps.TilesetDescriptorOptions {
 
     convenience init?(fltValue: TilesetDescriptorOptions) {
+        // El inicializador de CoreMaps admite tilesets sin estilo; StyleURI rechaza la cadena vacía.
+        if fltValue.styleURI.isEmpty {
+            guard let tilesets = fltValue.tilesets?.compacted(), !tilesets.isEmpty else { return nil }
+            let extraOptions = fltValue.extraOptions.flatMap { JSONSerialization.isValidJSONObject($0) ? $0 : nil }
+            self.init(
+                styleURI: "",
+                minZoom: UInt8(fltValue.minZoom),
+                maxZoom: UInt8(fltValue.maxZoom),
+                pixelRatio: fltValue.pixelRatio.map(Float.init) ?? Float(UIScreen.main.scale),
+                tilesets: tilesets,
+                stylePack: fltValue.stylePackOptions.flatMap(MapboxCoreMaps.StylePackLoadOptions.init(fltValue:)),
+                extraOptions: extraOptions)
+            return
+        }
         guard let styleURI = StyleURI(rawValue: fltValue.styleURI) else { return nil }
         self.init(
             styleURI: styleURI,
