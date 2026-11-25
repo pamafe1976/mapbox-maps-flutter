@@ -41,9 +41,9 @@ class ExternalLocationProvider : LocationProvider {
     consumers.forEach { it.onLocationUpdated(point) }
   }
 
-  /** Pushes a new bearing/heading to every registered consumer. */
+  /** Entrega el rumbo actual sin reiniciar la interpolación de un segundo con cada lectura del sensor. */
   fun updateBearing(bearing: Double) {
-    consumers.forEach { it.onBearingUpdated(bearing) }
+    consumers.forEach { it.onBearingUpdated(bearing) { duration = 0 } }
   }
 
   /** Pushes a new horizontal accuracy radius to every registered consumer. */
