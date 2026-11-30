@@ -88,9 +88,13 @@ base class MapboxMap extends StyleManager implements MapboxMapInterface {
   );
 
   /// Provides access to HTTP request configuration.
-  late final MapboxHttpService httpService = MapboxHttpService(
-    _impl.httpService,
-  );
+  ///
+  /// The settings are process-wide and apply to all maps.
+  @Deprecated(
+    'Use MapboxHttpService.instance. The settings apply to all maps, and a '
+    'map is not necessary. This getter will be removed in v4.',
+  )
+  MapboxHttpService get httpService => MapboxHttpService.instance;
 
   /// Provides access to Spherical Mercator projection math.
   late final Projection projection = Projection(_impl.projection);
@@ -146,6 +150,47 @@ base class MapboxMap extends StyleManager implements MapboxMapInterface {
   /// Sets the camera to the given [CameraOptions] without animation.
   Future<void> setCamera(CameraOptions cameraOptions) =>
       _impl.setCamera(cameraOptions);
+
+  /// Returns the position and orientation of the camera.
+  ///
+  /// On the globe projection, the result is the equivalent camera on the
+  /// flat mercator map.
+  Future<FreeCameraOptions> getFreeCameraOptions() =>
+      _impl.getFreeCameraOptions();
+
+  /// Sets the position and orientation of the camera without animation.
+  ///
+  /// The camera keeps its current value for each field of [options] that is
+  /// null. The map uses only the pitch and the bearing of the orientation,
+  /// and ignores a roll. The map can clamp the result:
+  ///
+  /// * The pitch has an upper limit.
+  /// * An orientation that turns the camera upside down is ignored.
+  /// * The distance from the camera to the center of the map is kept in the
+  ///   range of the minimum and the maximum zoom. A low camera that looks
+  ///   at a near target can need a higher maximum zoom. Set it with
+  ///   [setBounds]. The default maximum zoom is 25.5 on Android and iOS,
+  ///   and 22 on web.
+  ///
+  /// Use it with [FreeCameraOptionsGeography.lookingAt] to follow a moving
+  /// object. On terrain, pass the ground height as the target altitude:
+  ///
+  /// ```dart
+  /// final camera = (await mapboxMap.getFreeCameraOptions())
+  ///     .withLocation(cameraLocation, altitude: 400)
+  ///     .lookingAt(
+  ///       target,
+  ///       altitude: await mapboxMap.getElevation(target) ?? 0,
+  ///     );
+  /// await mapboxMap.setFreeCameraOptions(camera);
+  /// ```
+  ///
+  /// A viewport state that follows a target, such as
+  /// [FollowPuckViewportState], also moves the camera and overrides these
+  /// options. Use [IdleViewportState] or a static state such as
+  /// [CameraViewportState] while you set the free camera.
+  Future<void> setFreeCameraOptions(FreeCameraOptions options) =>
+      _impl.setFreeCameraOptions(options);
 
   // ===== Camera convenience =====
 
@@ -530,6 +575,17 @@ base class MapboxMap extends StyleManager implements MapboxMapInterface {
   ) => _impl.querySourceFeatures(sourceId, options);
 
   /// Returns the leaves (original points) of a cluster from a GeoJSON source.
+  ///
+  /// [cluster] is a cluster feature with a `cluster_id` property. [limit] is
+  /// the maximum number of leaves to return and defaults to 10. [offset] is
+  /// the number of leaves to skip, for pagination, and defaults to 0. The
+  /// leaves are in [FeatureExtensionValue.featureCollection].
+  ///
+  /// {@template cluster_query_result}
+  /// Completes with an error if the source does not exist. If the source is
+  /// not a clustered GeoJSON source, or [cluster] is not a cluster of it, the
+  /// result has no value.
+  /// {@endtemplate}
   Future<FeatureExtensionValue> getGeoJsonClusterLeaves(
     String sourceIdentifier,
     Map<String?, Object?> cluster,
@@ -537,13 +593,24 @@ base class MapboxMap extends StyleManager implements MapboxMapInterface {
     int? offset,
   ) => _impl.getGeoJsonClusterLeaves(sourceIdentifier, cluster, limit, offset);
 
-  /// Returns the children of a cluster from a GeoJSON source.
+  /// Returns the children of a cluster from a GeoJSON source: the clusters
+  /// and points that it splits into on the next zoom level.
+  ///
+  /// [cluster] is a cluster feature with a `cluster_id` property. The
+  /// children are in [FeatureExtensionValue.featureCollection].
+  ///
+  /// {@macro cluster_query_result}
   Future<FeatureExtensionValue> getGeoJsonClusterChildren(
     String sourceIdentifier,
     Map<String?, Object?> cluster,
   ) => _impl.getGeoJsonClusterChildren(sourceIdentifier, cluster);
 
   /// Returns the zoom at which a cluster expands into multiple children.
+  ///
+  /// [cluster] is a cluster feature with a `cluster_id` property. The zoom is
+  /// in [FeatureExtensionValue.value], as a string such as `"1"`.
+  ///
+  /// {@macro cluster_query_result}
   Future<FeatureExtensionValue> getGeoJsonClusterExpansionZoom(
     String sourceIdentifier,
     Map<String?, Object?> cluster,
@@ -673,13 +740,36 @@ base class MapboxMap extends StyleManager implements MapboxMapInterface {
 
   /// Starts collecting CPU/GPU render performance statistics with the
   /// given [options], delivering each sampled snapshot to [listener].
-  /// Calling this while collection is already active replaces the previous
-  /// listener; call [stopPerformanceStatisticsCollection] before restarting.
+  /// Calling this while collection is already active stops that collection
+  /// and starts a new one with [options] and [listener].
+  ///
+  /// The map delivers a snapshot at the end of the first rendered frame
+  /// after [PerformanceStatisticsOptions.samplingDurationMillis] has
+  /// elapsed. A map that does not render delivers no snapshots.
+  ///
+  /// Platform differences:
+  /// - iOS and web: [CumulativeRenderingStatistics.textureBytes] and
+  ///   [CumulativeRenderingStatistics.vertexBytes] are null.
+  /// - Web: render times are measured on the browser main thread. Web
+  ///   reports fewer render groups than Android and iOS: `upload`,
+  ///   `shadowmap`, `opaque` and `translucent`.
+  ///
+  /// Throws an [ArgumentError] if
+  /// [PerformanceStatisticsOptions.samplingDurationMillis] is negative.
   @experimental
   void startPerformanceStatisticsCollection(
     PerformanceStatisticsOptions options,
     PerformanceStatisticsListener listener,
-  ) => _impl.startPerformanceStatisticsCollection(options, listener);
+  ) {
+    if (options.samplingDurationMillis < 0) {
+      throw ArgumentError.value(
+        options.samplingDurationMillis,
+        'options.samplingDurationMillis',
+        'Must not be negative',
+      );
+    }
+    _impl.startPerformanceStatisticsCollection(options, listener);
+  }
 
   /// Stops collection started by [startPerformanceStatisticsCollection].
   /// No-op when no collection is active.

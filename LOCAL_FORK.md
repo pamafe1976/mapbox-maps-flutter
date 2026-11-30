@@ -5,13 +5,13 @@ Solicitud: crear un fork local en Proyectos y aplicar la PR de proveedor de ubic
 ## Procedencia
 
 - Upstream: https://github.com/mapbox/mapbox-maps-flutter (remote `upstream`; sin publicación de fork remoto).
-- Base: `v3.35.0`, commit `f92312ba158aa7969cb18b62214253ea3ca0b717`, compatible con la versión de `test_mapbox` y Maps nativo 11.35.0.
-- Rama local: `codex/external-location-provider`.
+- Base actual: `v3.36.0`, commit `1fa256a477841c635e5a5d4ff323878f2555b36f`, con Maps nativo 11.36.0. La base inicial fue v3.35.0.
+- Rama local actual: `codex/native-arrow-bridge` (iniciada como `codex/external-location-provider`).
 - PR: https://github.com/mapbox/mapbox-maps-flutter/pull/1145.
 - Commit de la PR aplicado: `09d07d79781c3b5a744fa5ef0038e0f13ca69a34`, mediante cherry-pick con atribución, commit local `86c77a5`.
 - Único conflicto: changelog de la fachada; se conservó el historial de 3.35.0 y se agregó solo la entrada correspondiente a esta PR.
 
-No se modificó el comportamiento de la PR ni se incorporaron los demás cambios de `main`/3.36.0. El lock del workspace registra las dependencias utilizadas para validar el fork.
+El backport inicial conservó el comportamiento de la PR. La actualización del 30/11/2026 incorpora v3.36.0 y conserva los parches locales; no incorpora main posterior. El lock del workspace registra las dependencias resueltas.
 
 ## Consumir desde la demo hermana
 
@@ -56,9 +56,9 @@ Para actualizaciones futuras, crear un punto de retorno y revisar las diferencia
 ## Inventario completo de diferencias con upstream (22 de noviembre de 2026)
 
 El remoto oficial se llama `upstream` en este checkout; no hay remoto `origin`.
-Actualizar el origen significa aquí actualizar `upstream`. La base sigue siendo
-`f92312ba158aa7969cb18b62214253ea3ca0b717` (v3.35.0); no se actualizó de versión
-para resolver el problema offline.
+Actualizar el origen significa aquí actualizar `upstream`. El inventario se originó sobre v3.35.0. Todos estos parches siguen presentes
+sobre v3.36.0 tras la actualización del 30/11/2026; el parche offline no está
+resuelto por upstream y se conserva.
 
 | Parche | Motivo y alcance | Qué conservar al actualizar |
 | --- | --- | --- |
@@ -119,7 +119,7 @@ prueba que no existan reportes con otra terminología.
 
 1. Antes de cambiar de base, guardar los cambios pendientes y registrar el SHA
    local actual y el nuevo SHA upstream. No hacer `reset --hard` sobre trabajo sin
-   guardar. La corrección offline todavía no está en un commit.
+   guardar. Los parches del inventario ya están registrados en Git.
 2. Obtener upstream y revisar los cambios de API de los cuatro paquetes y los SDK
    nativos. Usar `git diff f92312b HEAD` más `git diff` para incluir parches pendientes.
 3. En una actualización controlada, reaplicar sólo los parches que sigan faltando,
@@ -127,13 +127,11 @@ prueba que no existan reportes con otra terminología.
    No copiar ciegamente Extensions.swift completo sobre una versión nueva.
 4. Mantener una entrada por parche con motivo, archivos, SHA y condición de retiro.
    Si upstream lo resuelve, retirar el parche local y adaptar sus consumidores.
-5. Actualizar la revisión fijada en CatedralApp (`MAPBOX.md` y
-   `tool/verify_mapbox_fork.dart`) y la referencia de test_mapbox. Mientras el parche
-   offline siga sin commit, el verificador de CatedralApp exige el HEAD anterior
-   más los SHA-256 exactos de Extensions.swift y ExternalLocationProvider.kt;
-   rechaza otros cambios en paquetes.
-   Al fijar un nuevo commit, retirar esa excepción temporal y volver a exigir
-   checkout limpio.
+5. Registrar la integración en el fork y actualizar la revisión fijada en
+   CatedralApp (`MAPBOX.md` y `tool/verify_mapbox_fork.dart`). El verificador exige
+   HEAD exacto y paquetes sin cambios locales; no se permiten excepciones por
+   hashes de archivos pendientes. Revisar también los consumidores del checkout
+   compartido, incluida test_mapbox.
 6. Validar proporcionalmente: compilación móvil y una comprobación de posición/rumbo
    externos, cambio de materiales, creación/destrucción del mapa y descarga/reapertura
    offline. Coordinar pruebas gráficas extensas con el usuario.
@@ -197,3 +195,31 @@ validación equivalente en iOS; la prueba con canales simulados no la sustituye.
 Validación iOS posterior (24/11/2026): el usuario confirmó también los pasos manuales
 1–7, incluidos los reintentos consecutivos y la recuperación después de Hot Reload.
 La validación manual Android/iOS del parche de liberación del canal queda completada.
+
+## Actualización a v3.36.0 (30/11/2026)
+
+Se integró el tag upstream v3.36.0 (`1fa256a477841c635e5a5d4ff323878f2555b36f`)
+en la rama local, sin reescribir los commits de nuestros parches. La rama
+`codex/backup-mapbox-3.35.0-before-upgrade-20261130` conserva el estado anterior
+(`207dfebbef2ef30113dc31f48de382f92e8eab2b`). Los conflictos de versiones,
+README, licencias y changelogs usan la nueva base. El controlador Dart conserva
+`NativeMapHandleProvider` con el constructor actualizado de upstream.
+
+Se mantienen ubicación externa, materiales persistentes del puck, registro nativo
+por engine, descriptor offline sin estilo, rumbo Android sin interpolación y
+liberación anticipada del handler Dart. No se cambiaron los archivos generados
+para introducir esos parches. Las nuevas APIs oficiales de cámara libre y HTTP
+quedan incorporadas sin sustituir las rutinas de CatedralApp.
+
+Validación acotada: resolución de dependencias del workspace y de CatedralApp;
+análisis del módulo widget_mapa sin observaciones; 4 tests aprobados de ubicación
+externa y liberación del canal. No se compilaron ni ejecutaron aplicaciones
+nativas durante esta actualización. Pendientes en Android/iOS: arranque,
+descarga/reapertura offline, puck/parpadeo, flechas nativas, cámara y recuperación.
+
+CatedralApp mantiene `android.builtInKotlin=false`; su adaptación local que aplica
+Kotlin sólo al módulo Mapbox sigue siendo necesaria con el build.gradle upstream
+3.36.0. No se migró el resto de los plugins ni se retiró MAPBOX-001.
+
+El checkout es compartido con test_mapbox: la demo también resolverá el código
+3.36.0 mediante sus overrides locales; no se modificó su proyecto en esta tarea.

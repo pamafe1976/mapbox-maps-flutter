@@ -8,13 +8,14 @@ import 'package:flutter/foundation.dart' show UniqueKey;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:mapbox_maps_flutter_platform_interface/mapbox_maps_flutter_platform_interface_internal.dart';
 import 'package:meta/meta.dart';
-import 'package:turf/turf.dart'
-    show GeometryObject, Point, Position, bbox, bearing;
+import 'package:turf/turf.dart' show GeometryObject, Point, Position, bbox;
 import 'package:web/web.dart' show Blob, window;
 
 import 'bindings/binding_adapters.dart';
 import 'bindings/map_bindings.dart';
+import 'bindings/performance_statistics_bindings.dart';
 import 'bindings/style_bindings.dart';
+import 'cluster_queries.dart';
 import 'gestures_controller.dart';
 import 'indoor/indoor_controller.dart';
 import 'indoor/indoor_selector_controller.dart';
@@ -24,6 +25,8 @@ import 'ornaments/attribution_controller.dart';
 import 'ornaments/compass_controller.dart';
 import 'ornaments/logo_controller.dart';
 import 'ornaments/scale_bar_controller.dart';
+import 'performance_statistics_web.dart';
+import 'rotate_by_math.dart';
 import 'style_controller_web.dart';
 import 'unsupported_sub_interfaces.dart';
 import 'viewport/viewport_web.dart';
@@ -113,9 +116,6 @@ base class MapboxMapWeb implements MapboxMapPlatformInterface {
   late final AnnotationManagerPlatformInterface annotations =
       UnsupportedAnnotationManagerWeb();
   @override
-  late final MapboxHttpServicePlatformInterface httpService =
-      UnsupportedHttpServiceWeb();
-  @override
   late final ProjectionPlatformInterface projection =
       UnsupportedProjectionWeb();
   @override
@@ -124,22 +124,29 @@ base class MapboxMapWeb implements MapboxMapPlatformInterface {
       UnsupportedMapRecorderWeb();
 
   // ===== Performance statistics =====
-  //
-  // GL JS exposes a performance API but wiring it up sits in the
-  // web-parity follow-up epic; throw until then.
+
+  var _collectingPerformanceStatistics = false;
 
   @override
   void startPerformanceStatisticsCollection(
     PerformanceStatisticsOptions options,
     PerformanceStatisticsListener listener,
-  ) => throw UnimplementedError(
-    'startPerformanceStatisticsCollection is not yet implemented on web.',
-  );
+  ) {
+    _map.startPerformanceStatisticsCollection(
+      options.toJS(),
+      ((JSPerformanceStatistics statistics) =>
+              listener.onPerformanceStatisticsCollected(statistics.toDart()))
+          .toJS,
+    );
+    _collectingPerformanceStatistics = true;
+  }
 
   @override
-  void stopPerformanceStatisticsCollection() => throw UnimplementedError(
-    'stopPerformanceStatisticsCollection is not yet implemented on web.',
-  );
+  void stopPerformanceStatisticsCollection() {
+    if (!_collectingPerformanceStatistics) return;
+    _map.stopPerformanceStatisticsCollection();
+    _collectingPerformanceStatistics = false;
+  }
 
   // ===== Style loading =====
 
@@ -172,6 +179,14 @@ base class MapboxMapWeb implements MapboxMapPlatformInterface {
             : null,
       ),
   );
+
+  @override
+  Future<FreeCameraOptions> getFreeCameraOptions() async =>
+      _map.getFreeCameraOptions().toFreeCameraOptions();
+
+  @override
+  Future<void> setFreeCameraOptions(FreeCameraOptions options) async =>
+      _map.setFreeCameraOptions(options.toJSFreeCameraOptions());
 
   // ===== Camera convenience =====
 
@@ -500,7 +515,8 @@ base class MapboxMapWeb implements MapboxMapPlatformInterface {
     ScreenCoordinate screenCoordinate,
     MapAnimationOptions? mapAnimationOptions,
   ) async => _map.panBy(
-    JSScreenPoint(screenCoordinate.x, screenCoordinate.y),
+    // GL JS moves the camera by the offset; the native SDKs move the content.
+    JSScreenPoint(-screenCoordinate.x, -screenCoordinate.y),
     JSCameraOptions()
       ..essential = true
       ..withDurationMs(mapAnimationOptions?.duration),
@@ -512,14 +528,17 @@ base class MapboxMapWeb implements MapboxMapPlatformInterface {
     ScreenCoordinate second,
     MapAnimationOptions? mapAnimationOptions,
   ) async {
-    final lngLat1 = _map.unproject(JSScreenPoint(first.x, first.y));
-    final lngLat2 = _map.unproject(JSScreenPoint(second.x, second.y));
-    final p1 = Point(coordinates: Position(lngLat1.lng, lngLat1.lat));
-    final p2 = Point(coordinates: Position(lngLat2.lng, lngLat2.lat));
-    _map.rotateTo(
-      bearing(p1, p2).toDouble(),
+    final centre = _map.project(_map.getCenter());
+    final delta = rotateByBearingDelta(
+      first: math.Point(first.x, first.y),
+      second: math.Point(second.x, second.y),
+      centre: math.Point(centre.x.toDouble(), centre.y.toDouble()),
+      pixelRatio: window.devicePixelRatio,
+    );
+    _map.easeTo(
       JSCameraOptions()
         ..essential = true
+        ..bearing = _map.getBearing() + delta
         ..withDurationMs(mapAnimationOptions?.duration),
     );
   }
@@ -851,19 +870,90 @@ base class MapboxMapWeb implements MapboxMapPlatformInterface {
     Map<String?, Object?> cluster,
     int? limit,
     int? offset,
-  ) => throw _ni('getGeoJsonClusterLeaves');
+  ) async {
+    final features = await _clusterQuery<JSArray<JSObject>>(
+      sourceIdentifier,
+      cluster,
+      (source, clusterId, callback) => source.getClusterLeaves(
+        clusterId,
+        limit ?? defaultClusterLeavesLimit,
+        offset ?? defaultClusterLeavesOffset,
+        callback,
+      ),
+    );
+    return FeatureExtensionValue(featureCollection: _featureList(features));
+  }
 
   @override
   Future<FeatureExtensionValue> getGeoJsonClusterChildren(
     String sourceIdentifier,
     Map<String?, Object?> cluster,
-  ) => throw _ni('getGeoJsonClusterChildren');
+  ) async {
+    final features = await _clusterQuery<JSArray<JSObject>>(
+      sourceIdentifier,
+      cluster,
+      (source, clusterId, callback) =>
+          source.getClusterChildren(clusterId, callback),
+    );
+    return FeatureExtensionValue(featureCollection: _featureList(features));
+  }
 
   @override
   Future<FeatureExtensionValue> getGeoJsonClusterExpansionZoom(
     String sourceIdentifier,
     Map<String?, Object?> cluster,
-  ) => throw _ni('getGeoJsonClusterExpansionZoom');
+  ) async {
+    final zoom = await _clusterQuery<JSNumber>(
+      sourceIdentifier,
+      cluster,
+      (source, clusterId, callback) =>
+          source.getClusterExpansionZoom(clusterId, callback),
+    );
+    return FeatureExtensionValue(
+      value: zoom != null
+          ? formatClusterExpansionZoom(zoom.toDartDouble)
+          : null,
+    );
+  }
+
+  /// Runs a GL JS cluster query on the source [sourceId].
+  ///
+  /// Matches the mobile SDKs: a missing source is an error, but a source that
+  /// is not GeoJSON, a feature without `cluster_id` and an unknown cluster id
+  /// all give a `null` result.
+  Future<T?> _clusterQuery<T extends JSAny>(
+    String sourceId,
+    Map<String?, Object?> cluster,
+    void Function(JSGeoJSONSource source, int clusterId, JSFunction callback)
+    query,
+  ) {
+    final source = _map.getSource(sourceId);
+    if (source == null) {
+      throw PlatformException(
+        code: 'source-error',
+        message: "Source '$sourceId' does not exist.",
+      );
+    }
+    final clusterId = clusterIdOf(cluster);
+    if (source.type != 'geojson' || clusterId == null) {
+      return Future.value();
+    }
+    final completer = Completer<T?>();
+    query(
+      source as JSGeoJSONSource,
+      clusterId,
+      ((JSAny? error, JSAny? result) {
+        completer.complete(error == null ? result as T? : null);
+      }).toJS,
+    );
+    return completer.future;
+  }
+
+  static List<Map<String?, Object?>?>? _featureList(
+    JSArray<JSObject>? features,
+  ) => features?.toDart
+      .map((f) => (f.dartify() as Map).cast<String?, Object?>())
+      .toList();
 
   @override
   Future<List<FeaturesetFeature>> queryRenderedFeaturesForFeatureset({
@@ -1013,6 +1103,7 @@ base class MapboxMapWeb implements MapboxMapPlatformInterface {
   void dispose() {
     // The JSMap instance is owned by `_MapWebWidgetState` and torn down in
     // its own `dispose()` (see map_widget.dart).
+    stopPerformanceStatisticsCollection();
     _disposables.dispose();
   }
 }

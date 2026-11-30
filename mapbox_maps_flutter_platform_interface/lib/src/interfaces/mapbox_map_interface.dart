@@ -4,10 +4,10 @@ import 'package:meta/meta.dart';
 import 'package:turf/turf.dart';
 
 import '../public/debug_options.dart';
+import '../public/free_camera_options.dart';
 import '../public/interactive_features.dart';
 import '../pigeons/platform_interface_data_types.dart';
 import 'annotations_interface.dart';
-import 'http_service_interface.dart';
 import 'indoor_interface.dart';
 import 'location_settings_interface.dart';
 import 'map_recorder_interface.dart';
@@ -65,9 +65,6 @@ abstract interface class MapboxMapPlatformInterface
   /// Provides access to annotation manager creation.
   AnnotationManagerPlatformInterface get annotations;
 
-  /// Provides access to HTTP request configuration.
-  MapboxHttpServicePlatformInterface get httpService;
-
   /// Provides access to Spherical Mercator projection math.
   ProjectionPlatformInterface get projection;
 
@@ -79,9 +76,9 @@ abstract interface class MapboxMapPlatformInterface
 
   /// Starts collecting CPU/GPU render performance statistics with the
   /// given [options], delivering each sampled snapshot to [listener].
-  /// Calling this while collection is already active replaces the
-  /// previous listener; call [stopPerformanceStatisticsCollection]
-  /// before restarting.
+  /// Calling this while collection is already active must stop that
+  /// collection and start a new one with [options] and [listener].
+  /// The facade rejects a negative sampling duration before it calls this.
   void startPerformanceStatisticsCollection(
     PerformanceStatisticsOptions options,
     PerformanceStatisticsListener listener,
@@ -106,6 +103,12 @@ abstract interface class MapboxMapPlatformInterface
 
   /// Sets the camera to the given [CameraOptions] without animation.
   Future<void> setCamera(CameraOptions cameraOptions);
+
+  /// Returns the position and orientation of the camera.
+  Future<FreeCameraOptions> getFreeCameraOptions();
+
+  /// Sets the position and orientation of the camera without animation.
+  Future<void> setFreeCameraOptions(FreeCameraOptions options);
 
   // ===== Camera convenience =====
 

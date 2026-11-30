@@ -3,8 +3,7 @@ part of 'package:mapbox_maps_flutter_mobile/mapbox_maps_flutter_mobile.dart';
 /// Controller for a single MapboxMap instance running on the host platform.
 class MapboxMap extends ChangeNotifier
     implements MapboxMapPlatformInterface, NativeMapHandleProvider {
-  MapboxMap._({required _MapboxMapsPlatform mapboxMapsPlatform})
-    : _mapboxMapsPlatform = mapboxMapsPlatform {
+  MapboxMap._({required this._mapboxMapsPlatform}) {
     annotations = AnnotationManager._(mapboxMapsPlatform: _mapboxMapsPlatform);
   }
 
@@ -139,12 +138,6 @@ class MapboxMap extends ChangeNotifier
   late final IndoorController indoor = IndoorController(
     binaryMessenger: _mapboxMapsPlatform.binaryMessenger,
     messageChannelSuffix: _mapboxMapsPlatform.channelSuffix.toString(),
-  );
-
-  @override
-  late final MapboxHttpService httpService = MapboxHttpService(
-    binaryMessenger: _mapboxMapsPlatform.binaryMessenger,
-    channelSuffix: _mapboxMapsPlatform.channelSuffix,
   );
 
   @override
@@ -326,6 +319,14 @@ class MapboxMap extends ChangeNotifier
   /// Returns the current `camera state`.
   @override
   Future<CameraState> getCameraState() => _cameraManager.getCameraState();
+
+  @override
+  Future<FreeCameraOptions> getFreeCameraOptions() async =>
+      (await _cameraManager.getFreeCameraOptions()).toFreeCameraOptions();
+
+  @override
+  Future<void> setFreeCameraOptions(FreeCameraOptions options) =>
+      _cameraManager.setFreeCameraOptions(options.toWire());
 
   /// Sets the `camera bounds options` of the map. The map will retain its current values for any
   /// details not passed via the camera bounds options arguments.
@@ -795,8 +796,7 @@ class MapboxMap extends ChangeNotifier
   /// or omitting the callback function will result in no operation, which will be logged for visibility.
   ///
   /// In order to stop the collection process, call [stopPerformanceStatisticsCollection].
-  /// After calling [startPerformanceStatisticsCollection], [stopPerformanceStatisticsCollection] must be called before collection can be
-  /// restarted.
+  /// Calling [startPerformanceStatisticsCollection] while collection is active stops that collection and starts a new one.
   @override
   @experimental
   void startPerformanceStatisticsCollection(
@@ -814,9 +814,7 @@ class MapboxMap extends ChangeNotifier
 
   /// Disable performance statistics collection.
   ///
-  /// Calling [stopPerformanceStatisticsCollection] when no collection is enabled is a no-op. After calling
-  /// [startPerformanceStatisticsCollection], [stopPerformanceStatisticsCollection] must be called before collection can be
-  /// restarted.
+  /// Calling [stopPerformanceStatisticsCollection] when no collection is enabled is a no-op.
   @override
   @experimental
   void stopPerformanceStatisticsCollection() {

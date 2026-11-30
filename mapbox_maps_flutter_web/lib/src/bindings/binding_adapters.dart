@@ -39,16 +39,54 @@ extension JSLngLatToPoint on JSLngLat {
   Point toPoint() => Point(coordinates: Position(lng, lat));
 }
 
+extension JSPaddingToMbx on JSPadding {
+  MbxEdgeInsets toMbxEdgeInsets() =>
+      MbxEdgeInsets(top: top, left: left, bottom: bottom, right: right);
+}
+
 extension JSMapCameraState on JSMap {
   CameraState getCameraState() => CameraState(
     center: getCenter().toPoint(),
-    // GL JS manages viewport padding per camera command (jumpTo/easeTo) and
-    // does not expose a "current padding" getter; zero matches how a
-    // non-padded camera is modelled on the native side.
-    padding: MbxEdgeInsets(top: 0, left: 0, bottom: 0, right: 0),
+    padding: getPadding().toMbxEdgeInsets(),
     zoom: getZoom(),
     bearing: getBearing(),
     pitch: getPitch(),
+  );
+}
+
+/// Bridges the public [FreeCameraOptions] to the GL JS free camera options.
+extension FreeCameraOptionsToJS on FreeCameraOptions {
+  /// Converts to [JSFreeCameraOptions]. Unset values stay unset.
+  JSFreeCameraOptions toJSFreeCameraOptions() => JSFreeCameraOptions(
+    position: switch (position) {
+      final p? => JSMercatorPosition(x: p.x, y: p.y, z: p.z),
+      null => null,
+    },
+    orientation: switch (orientation) {
+      final q? => [q.x.toJS, q.y.toJS, q.z.toJS, q.w.toJS].toJS,
+      null => null,
+    },
+  );
+}
+
+/// Bridges the GL JS free camera options to the public [FreeCameraOptions].
+extension JSFreeCameraOptionsToFreeCameraOptions on JSFreeCameraOptions {
+  /// Converts to [FreeCameraOptions]. An orientation with the wrong length
+  /// reads as unset.
+  FreeCameraOptions toFreeCameraOptions() => FreeCameraOptions(
+    position: switch (position) {
+      final p? => FreeCameraPosition(x: p.x, y: p.y, z: p.z),
+      null => null,
+    },
+    orientation: switch (orientation?.toDart) {
+      [final x, final y, final z, final w] => FreeCameraOrientation(
+        x: x.toDartDouble,
+        y: y.toDartDouble,
+        z: z.toDartDouble,
+        w: w.toDartDouble,
+      ),
+      _ => null,
+    },
   );
 }
 

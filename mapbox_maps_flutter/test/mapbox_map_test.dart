@@ -94,6 +94,16 @@ class StubMapRecorderPlatformInterface implements MapRecorderPlatformInterface {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
+/// Provides only the process-wide HTTP service.
+base class FakeMapboxMapsFlutterPlatform extends MapboxMapsFlutterPlatform {
+  @override
+  final MapboxHttpServicePlatformInterface httpService =
+      StubMapboxHttpServicePlatformInterface();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 // ===== Mock MapboxMapPlatformInterface =====
 
 class MockMapboxMapPlatformInterface implements MapboxMapPlatformInterface {
@@ -127,9 +137,6 @@ class MockMapboxMapPlatformInterface implements MapboxMapPlatformInterface {
   final AnnotationManagerPlatformInterface annotations =
       StubAnnotationManagerPlatformInterface();
   @override
-  final MapboxHttpServicePlatformInterface httpService =
-      StubMapboxHttpServicePlatformInterface();
-  @override
   final ProjectionPlatformInterface projection =
       StubProjectionPlatformInterface();
   @override
@@ -141,6 +148,8 @@ class MockMapboxMapPlatformInterface implements MapboxMapPlatformInterface {
   int loadStyleJsonCallCount = 0;
   int getCameraStateCallCount = 0;
   int setCameraCallCount = 0;
+  int getFreeCameraOptionsCallCount = 0;
+  int setFreeCameraOptionsCallCount = 0;
   int cameraForCoordinatesPaddingCallCount = 0;
   int cameraForCoordinateBoundsCallCount = 0;
   int cameraForCoordinatesCallCount = 0;
@@ -220,6 +229,10 @@ class MockMapboxMapPlatformInterface implements MapboxMapPlatformInterface {
   String? lastStyleURI;
   String? lastStyleJson;
   CameraOptions? lastCameraOptions;
+  FreeCameraOptions? lastFreeCameraOptions;
+  FreeCameraOptions freeCameraOptionsToReturn = FreeCameraOptions(
+    position: const FreeCameraPosition(x: 0.5, y: 0.5, z: 0.001),
+  );
   CameraBoundsOptions? lastCameraBoundsOptions;
   MapAnimationOptions? lastMapAnimationOptions;
   List<Point>? lastCoordinates;
@@ -303,6 +316,18 @@ class MockMapboxMapPlatformInterface implements MapboxMapPlatformInterface {
   Future<void> setCamera(CameraOptions cameraOptions) async {
     setCameraCallCount++;
     lastCameraOptions = cameraOptions;
+  }
+
+  @override
+  Future<FreeCameraOptions> getFreeCameraOptions() async {
+    getFreeCameraOptionsCallCount++;
+    return freeCameraOptionsToReturn;
+  }
+
+  @override
+  Future<void> setFreeCameraOptions(FreeCameraOptions options) async {
+    setFreeCameraOptionsCallCount++;
+    lastFreeCameraOptions = options;
   }
 
   @override
@@ -921,8 +946,14 @@ void main() {
       expect(mapboxMap.recorder, isA<MapRecorder>());
     });
 
-    test('httpService returns a MapboxHttpService', () {
-      expect(mapboxMap.httpService, isA<MapboxHttpService>());
+    test('deprecated httpService returns the process-wide instance', () {
+      MapboxMapsFlutterPlatform.instance = FakeMapboxMapsFlutterPlatform();
+
+      // ignore: deprecated_member_use_from_same_package
+      expect(
+        identical(mapboxMap.httpService, MapboxHttpService.instance),
+        isTrue,
+      );
     });
 
     test('sub-interfaces are cached (late final)', () {
@@ -962,6 +993,21 @@ void main() {
 
       expect(mockImpl.setCameraCallCount, 1);
       expect(mockImpl.lastCameraOptions, same(options));
+    });
+
+    test('getFreeCameraOptions delegates to interface', () async {
+      final result = await mapboxMap.getFreeCameraOptions();
+
+      expect(mockImpl.getFreeCameraOptionsCallCount, 1);
+      expect(result, same(mockImpl.freeCameraOptionsToReturn));
+    });
+
+    test('setFreeCameraOptions delegates to interface', () async {
+      final options = const FreeCameraOptions().withPitchBearing(30, 90);
+      await mapboxMap.setFreeCameraOptions(options);
+
+      expect(mockImpl.setFreeCameraOptionsCallCount, 1);
+      expect(mockImpl.lastFreeCameraOptions, same(options));
     });
 
     // ===== Camera convenience =====
@@ -1276,6 +1322,25 @@ void main() {
       expect(mockImpl.lastPerfStatsOptions, options);
       expect(mockImpl.lastPerfStatsListener, listener);
     });
+
+    test(
+      'startPerformanceStatisticsCollection rejects a negative duration',
+      () {
+        final options = PerformanceStatisticsOptions(
+          samplerOptions: [PerformanceSamplerOptions.CUMULATIVE],
+          samplingDurationMillis: -1,
+        );
+
+        expect(
+          () => mapboxMap.startPerformanceStatisticsCollection(
+            options,
+            _RecordingPerformanceStatisticsListener(),
+          ),
+          throwsArgumentError,
+        );
+        expect(mockImpl.startPerformanceStatisticsCollectionCallCount, 0);
+      },
+    );
 
     test('stopPerformanceStatisticsCollection delegates to interface', () {
       mapboxMap.stopPerformanceStatisticsCollection();

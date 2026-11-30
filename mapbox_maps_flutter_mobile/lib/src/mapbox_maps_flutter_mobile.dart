@@ -118,6 +118,13 @@ base class MapboxMapsFlutterMobile extends MapboxMapsFlutterPlatform
       LogConfiguration.shared;
 
   @override
+  late final GeofencingPlatformInterface geofencing = _GeofencingMobile();
+
+  @override
+  late final MapboxHttpServicePlatformInterface httpService =
+      _HttpServiceMobile();
+
+  @override
   OfflineSwitchPlatformInterface get offlineSwitch => OfflineSwitch.shared;
 
   @override
