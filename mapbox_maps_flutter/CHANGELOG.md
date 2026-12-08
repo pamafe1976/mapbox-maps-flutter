@@ -2,6 +2,8 @@
 
 * Add `MapboxMap.location.setExternalLocation`/`.clearExternalLocation` (Android and iOS; web throws `UnsupportedError`/no-ops), letting apps drive the location puck from an external location source. Backported from [#1145](https://github.com/mapbox/mapbox-maps-flutter/pull/1145); resolves [#1085](https://github.com/mapbox/mapbox-maps-flutter/issues/1085).
 
+### 3.36.1
+
 ### 3.36.0
 
 ### 3.36.0-rc.1

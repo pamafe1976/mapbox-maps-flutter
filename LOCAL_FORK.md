@@ -5,7 +5,7 @@ Solicitud: crear un fork local en Proyectos y aplicar la PR de proveedor de ubic
 ## Procedencia
 
 - Upstream: https://github.com/mapbox/mapbox-maps-flutter (remote `upstream`; sin publicación de fork remoto).
-- Base actual: `v3.36.0`, commit `1fa256a477841c635e5a5d4ff323878f2555b36f`, con Maps nativo 11.36.0. La base inicial fue v3.35.0.
+- Base actual: `v3.36.1`, con Maps nativo 11.36.1. La base inicial fue v3.35.0. La sección de actualización del 07/12/2026 registra las revisiones de origen.
 - Rama local actual: `codex/native-arrow-bridge` (iniciada como `codex/external-location-provider`).
 - PR: https://github.com/mapbox/mapbox-maps-flutter/pull/1145.
 - Commit de la PR aplicado: `09d07d79781c3b5a744fa5ef0038e0f13ca69a34`, mediante cherry-pick con atribución, commit local `86c77a5`.
@@ -223,3 +223,35 @@ Kotlin sólo al módulo Mapbox sigue siendo necesaria con el build.gradle upstre
 
 El checkout es compartido con test_mapbox: la demo también resolverá el código
 3.36.0 mediante sus overrides locales; no se modificó su proyecto en esta tarea.
+
+
+## Actualización a v3.36.1 (07/12/2026)
+
+Estado previo del fork: `eeb1604e9d8d118e686b497dfc35f13d3d281ba8`.
+Se integra exclusivamente el tag `v3.36.1` de upstream
+(`b4b72e57bce49f3d9f6ddae0d700246a9a340d97`), sin incorporar `main`.
+Los cuatro paquetes federados pasan a 3.36.1; Android e iOS usan Maps 11.36.1.
+La integración conserva el historial y todos los parches locales. El único
+conflicto es el changelog de la fachada: se conservan la entrada de ubicación
+externa y la sección de la nueva versión.
+
+El diff upstream desde v3.36.0 no cambia las implementaciones de nuestros parches;
+no hay correcciones equivalentes nuevas que permitan retirarlos en esta versión.
+Se mantienen ubicación externa, materiales del puck, registro por engine,
+descriptor offline iOS y protección de liberación del canal Dart.
+
+CatedralApp mantiene la compatibilidad temporal con Kotlin no integrado y alinea
+su dependencia Android directa de Maps con 11.36.1. El checkout es compartido con
+test_mapbox: sus overrides locales también recibirán esta actualización, sin que
+se modifique la demo durante este trabajo.
+
+Pruebas en dispositivo pendientes: arranque, gestos y brújula, puck/parpadeo,
+flechas, mapa de grabaciones y reapertura sin conexión en Android e iOS.
+Las mejoras de consumo de CPU requieren medición; esta actualización no acredita
+por sí sola una reducción de temperatura o de consumo de batería.
+
+Validación acotada de esta integración: resolución de dependencias del workspace
+y de CatedralApp; cuatro tests aprobados de ubicación externa y liberación del
+mapa. El análisis del módulo widget_mapa no presenta errores ni advertencias;
+conserva once avisos de importaciones Material de Flutter deprecadas. No se
+compiló ni ejecutó una aplicación nativa para esta actualización.
