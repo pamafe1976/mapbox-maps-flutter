@@ -4,7 +4,8 @@ Solicitud: crear un fork local en Proyectos y aplicar la PR de proveedor de ubic
 
 ## Procedencia
 
-- Upstream: https://github.com/mapbox/mapbox-maps-flutter (remote `upstream`; sin publicación de fork remoto).
+- Upstream: https://github.com/mapbox/mapbox-maps-flutter (remote `upstream`).
+- Fork publicado: https://github.com/pamafe1976/mapbox-maps-flutter (remote `origin`), rama `codex/native-arrow-bridge`.
 - Base actual: `v3.36.1`, con Maps nativo 11.36.1. La base inicial fue v3.35.0. La sección de actualización del 07/12/2026 registra las revisiones de origen.
 - Rama local actual: `codex/native-arrow-bridge` (iniciada como `codex/external-location-provider`).
 - PR: https://github.com/mapbox/mapbox-maps-flutter/pull/1145.
@@ -127,11 +128,12 @@ prueba que no existan reportes con otra terminología.
    No copiar ciegamente Extensions.swift completo sobre una versión nueva.
 4. Mantener una entrada por parche con motivo, archivos, SHA y condición de retiro.
    Si upstream lo resuelve, retirar el parche local y adaptar sus consumidores.
-5. Registrar la integración en el fork y actualizar la revisión fijada en
-   CatedralApp (`MAPBOX.md` y `tool/verify_mapbox_fork.dart`). El verificador exige
-   HEAD exacto y paquetes sin cambios locales; no se permiten excepciones por
-   hashes de archivos pendientes. Revisar también los consumidores del checkout
-   compartido, incluida test_mapbox.
+5. Registrar y publicar la integración en el fork y actualizar el mismo SHA de
+   los cuatro paquetes en el `pubspec.yaml` de CatedralApp y en `MAPBOX.md`.
+   Ejecutar `flutter pub get` y conservar el `pubspec.lock` con la revisión
+   resuelta. La dependencia Git fija el código sin exigir un checkout local ni
+   un verificador adicional. Revisar también los consumidores del checkout
+   compartido, incluida test_mapbox, que mantiene sus overrides por ruta.
 6. Validar proporcionalmente: compilación móvil y una comprobación de posición/rumbo
    externos, cambio de materiales, creación/destrucción del mapa y descarga/reapertura
    offline. Coordinar pruebas gráficas extensas con el usuario.
@@ -255,3 +257,12 @@ y de CatedralApp; cuatro tests aprobados de ubicación externa y liberación del
 mapa. El análisis del módulo widget_mapa no presenta errores ni advertencias;
 conserva once avisos de importaciones Material de Flutter deprecadas. No se
 compiló ni ejecutó una aplicación nativa para esta actualización.
+
+
+## Publicación del fork (07/12/2026)
+
+El fork y su rama de desarrollo están publicados en GitHub. CatedralApp deja
+los overrides por ruta y consume los cuatro paquetes por Git con el mismo SHA.
+El código de Maps 3.36.1 quedó integrado en
+`7a2c794f7636f986259ad7b9c8a1a3db91924de1`; esta actualización documental no
+cambia el plugin. No se agrega `pubspec_overrides.yaml` a CatedralApp.
