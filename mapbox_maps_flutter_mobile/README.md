@@ -312,3 +312,7 @@ Users interacting with the map in your application can explore the map by perfor
 You can retrieve or update the `GestureSettings` using `MapboxMap.gestures`.
 
 You can observe gesture events using `MapWidget.onTapListener`, `MapWidget.onLongTapListener`, `MapWidget.onScrollListener`.
+
+### Local fork: puck material selection
+
+`location.setPuck3DMaterialOverrides(names)` selects GLTF material names for `model-color` / `model-color-mix-intensity` expressions using `get("part")`. Configure once before enabling the 3D puck, then update paint on its existing model layer. iOS stores `Model.materialOverrideNames` in its puck configuration; Android stores `LocationPuck3D.materialOverrides`. Selection survives subsequent configuration and position changes. This requires rebuilding the native plugin. Web throws UnsupportedError. Native builds and runtime behavior were not verified for this addition.

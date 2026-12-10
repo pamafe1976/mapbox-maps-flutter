@@ -72,6 +72,10 @@ public final class MapboxMapController: NSObject, FlutterPlatformView {
 
         let locationController = LocationController(withMapView: mapView)
         _LocationComponentSettingsInterfaceSetup.setUp(binaryMessenger: binaryMessenger.messenger, api: locationController, messageChannelSuffix: binaryMessenger.suffix)
+        // Hand-written channel (not Pigeon-generated, see
+        // LocationController.setUpExternalLocationChannel) for the native
+        // location-provider override.
+        locationController.setUpExternalLocationChannel(binaryMessenger: binaryMessenger.messenger, channelSuffix: binaryMessenger.suffix)
 
         gesturesController = GesturesController(withMapView: mapView, messenger: binaryMessenger)
         GesturesSettingsInterfaceSetup.setUp(binaryMessenger: binaryMessenger.messenger, api: gesturesController, messageChannelSuffix: binaryMessenger.suffix)
@@ -124,6 +128,7 @@ public final class MapboxMapController: NSObject, FlutterPlatformView {
         )
 
         super.init()
+        MapboxNativeMapRegistry.register(messenger: binaryMessenger.messenger, id: channelSuffix, view: mapView)
 
         channel.setMethodCallHandler { [weak self] in self?.onMethodCall(methodCall: $0, result: $1) }
         channel.invokeMethod("mapView#onMapCreated", arguments: nil)
@@ -161,6 +166,7 @@ public final class MapboxMapController: NSObject, FlutterPlatformView {
     }
 
     private func dispose() {
+        MapboxNativeMapRegistry.unregister(messenger: binaryMessenger.messenger, id: Int(binaryMessenger.suffix)!)
         channel.setMethodCallHandler(nil)
         eventHandler.dispose()
 

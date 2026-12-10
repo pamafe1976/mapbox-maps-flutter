@@ -32,6 +32,15 @@ base class MapboxMap extends StyleManager implements MapboxMapInterface {
   @internal
   MapboxMap(this._impl) : super(_impl.style);
 
+  /// Opaque per-engine handle for native extensions; null on unsupported platforms.
+  @experimental
+  int? get nativeMapIdentifier {
+    final implementation = _impl;
+    return implementation is NativeMapHandleProvider
+        ? (implementation as NativeMapHandleProvider).nativeMapIdentifier
+        : null;
+  }
+
   // ===== Sub-interfaces =====
 
   /// Provides access to the map's style APIs.

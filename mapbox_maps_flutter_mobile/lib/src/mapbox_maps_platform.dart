@@ -147,13 +147,13 @@ class _MapboxMapsPlatform {
 
   void dispose() async {
     onNativeMapCreated = null;
+    // Retira el handler antes de esperar: el sufijo puede pertenecer ya a otra vista al regresar.
+    _channel.setMethodCallHandler(null);
     try {
       await _channel.invokeMethod('platform#releaseMethodChannels');
     } catch (e) {
       debugPrint("Error releasing method channels: $e");
     }
-
-    _channel.setMethodCallHandler(null);
   }
 
   Future<dynamic> createAnnotationManager(
