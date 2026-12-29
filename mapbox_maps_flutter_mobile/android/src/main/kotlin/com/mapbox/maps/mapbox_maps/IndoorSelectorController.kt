@@ -6,15 +6,19 @@ import com.mapbox.maps.mapbox_maps.mapping.applyFromFLT
 import com.mapbox.maps.mapbox_maps.mapping.toFLT
 import com.mapbox.maps.mapbox_maps.pigeons.IndoorSelectorSettings
 import com.mapbox.maps.mapbox_maps.pigeons.IndoorSelectorSettingsInterface
-import com.mapbox.maps.plugin.indoorselector.indoorSelector
+import com.mapbox.maps.plugin.Plugin
+import com.mapbox.maps.plugin.indoorselector.IndoorSelectorPlugin
 
+@OptIn(MapboxExperimental::class)
 class IndoorSelectorController(private val mapView: MapView) : IndoorSelectorSettingsInterface {
 
-  @OptIn(MapboxExperimental::class)
-  override fun getSettings(): IndoorSelectorSettings = mapView.indoorSelector.toFLT(mapView.context)
+  private val selector: IndoorSelectorPlugin?
+    get() = mapView.getPlugin(Plugin.MAPBOX_INDOOR_SELECTOR_PLUGIN_ID)
 
-  @OptIn(MapboxExperimental::class)
+  override fun getSettings(): IndoorSelectorSettings =
+    selector?.toFLT(mapView.context) ?: IndoorSelectorSettings(enabled = false)
+
   override fun updateSettings(settings: IndoorSelectorSettings) {
-    mapView.indoorSelector.applyFromFLT(settings, mapView.context)
+    selector?.applyFromFLT(settings, mapView.context)
   }
 }
