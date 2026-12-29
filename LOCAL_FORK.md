@@ -6,7 +6,7 @@ Solicitud: crear un fork local en Proyectos y aplicar la PR de proveedor de ubic
 
 - Upstream: https://github.com/mapbox/mapbox-maps-flutter (remote `upstream`).
 - Fork publicado: https://github.com/pamafe1976/mapbox-maps-flutter (remote `origin`), rama `codex/native-arrow-bridge`.
-- Base de la prueba local: `v3.37.0`, con Maps nativo 11.37.0. El fork publicado sigue basado en `v3.36.1`.
+- Base de la prueba local: `v3.37.1`, con Maps nativo 11.37.1. El fork publicado sigue basado en `v3.36.1`.
 - Rama de prueba local: `codex/mapbox-3.37.0`; la rama publicada `codex/native-arrow-bridge` conserva el estado anterior.
 - PR: https://github.com/mapbox/mapbox-maps-flutter/pull/1145.
 - Commit de la PR aplicado: `09d07d79781c3b5a744fa5ef0038e0f13ca69a34`, mediante cherry-pick con atribución, commit local `86c77a5`.
@@ -284,3 +284,21 @@ también resolverá 3.37.0.
 Validación acotada: resolución de dependencias Dart en ambos proyectos y de
 SwiftPM en CatedralApp, análisis del código de Mapbox de la app sin observaciones
 y diez tests del fork aprobados. Pendiente compilar y probar en teléfonos.
+
+## Actualización local a v3.37.1
+
+Se aplicó la diferencia oficial entre `v3.37.0` (`c91f6bc`) y `v3.37.1`
+(`32f0f4c`) sobre el fork `a3790ab`. Se conservó la entrada de la PR #1145
+en el historial. No hubo cambios de upstream en la lógica de los parches.
+
+La compilación de Android e iOS y el circuito funcional de Patrol en el Xiaomi
+y el iPhone 13 pasaron. La prueba de progreso offline puede fallar al liberar
+`TileStore` después de retirar el canal simulado, tanto en 3.37.0 como en 3.37.1.
+
+### Selector de interiores en Android (`a1938ec`)
+
+En Android, `MapboxMapFactory.kt` usa los plugins predeterminados sin agregar
+el selector de interiores. `IndoorSelectorController.kt` admite su ausencia.
+Este cambio previo evita que el listener de desplazamiento retenga la vista
+del mapa. Retirarlo solo tras verificar que el SDK libera las vistas al recrear
+el mapa con el selector habilitado.

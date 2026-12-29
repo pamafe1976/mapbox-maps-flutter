@@ -2,6 +2,8 @@
 
 * El fork conserva `MapboxMap.location.setExternalLocation` y `clearExternalLocation` en Android e iOS, incorporados desde la [PR #1145](https://github.com/mapbox/mapbox-maps-flutter/pull/1145).
 
+### 3.37.1
+
 ### 3.37.0
 
 ### 3.37.0-rc.2
